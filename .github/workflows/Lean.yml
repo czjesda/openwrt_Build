@@ -76,11 +76,9 @@ jobs:
         REPO_BRANCH: master
       run: |
         git clone --depth 1 $REPO_URL -b $REPO_BRANCH openwrt
-        cd openwrt
-        
+        cd openwrt        
         echo "========== LEDE source =========="
         git log -1 --oneline
-
         sed -i '$a src-git smpackage https://github.com/kenzok8/small-package' feeds.conf.default
 
     - name: 配置编译磁盘空间
@@ -96,8 +94,7 @@ jobs:
     - name: 更新 feeds
       working-directory: ./openwrt
       run: |
-        ./scripts/feeds update -a
-        
+        ./scripts/feeds update -a        
         echo "========== packages feed =========="
         git -C feeds/packages log -1 --oneline
         echo "========== luci feed =========="
@@ -106,7 +103,6 @@ jobs:
         [ -d feeds/luci/modules/luci-mod-network ] \
           && echo "[PASS] luci-mod-network exists" \
           || echo "[FAIL] luci-mod-network missing"
-
         find feeds/packages -type d -name 'pciids' -print | head
 
     - name: 生成编译配置 ${{matrix.target}}
@@ -120,22 +116,17 @@ jobs:
         cp "$CONFIG_FILE" openwrt/.config
         chmod +x ./diy/Lean-diy.sh && ./diy/Lean-diy.sh
         cd openwrt
-
         echo "========== 99-default_network 完整内容 =========="
         cat package/base-files/files/etc/board.d/99-default_network
-
         echo "========== 检查 x86 网络初始化 =========="
         grep -n -A20 -B5 'qemu-standard-pc\|ucidef_set_interfaces_lan_wan' \
             target/linux/x86/base-files/etc/board.d/02_network || true
-
         echo "========== 检查默认网络生成 =========="
         grep -n -E 'eth0|eth1|eth2|eth3|lan|wan|br-lan' \
             package/base-files/files/bin/config_generate | head -100 || true
-
         echo "========== 检查网络初始化脚本 =========="
         grep -RniE 'eth0|eth1|eth2|eth3' \
-            target/linux/x86/base-files package/base-files/files 2>/dev/null | head -100 || true
-        
+            target/linux/x86/base-files package/base-files/files 2>/dev/null | head -100 || true       
         rm -rf feeds/luci/applications/luci-app-openclash
         cp -f feeds/smpackage/.github/diy/default-settings package/lean/default-settings/files/zzz-default-settings
         sed -i 's/by kenzo/by xiaowalu/g' package/lean/default-settings/files/zzz-default-settings
@@ -148,15 +139,12 @@ jobs:
         sed -i "s/%D %V, %C/openwrt $(date +'%m.%d') by xiaowalu/g" package/base-files/files/etc/banner
         sed -i 's#GO_PKG_TARGET_VARS.*# #g' feeds/packages/utils/v2dat/Makefile
         ./scripts/feeds install -a
-
         # LuCI 固件版本显示不自动追加 DISTRIB_REVISION
         sed -i 's/distversion = distversion \.\. " " \.\. distrevision/-- distversion = distversion .. " " .. distrevision/' \
           feeds/luci/modules/luci-lua-runtime/src/mkversion.sh
-
         # LuCI 状态页固件版本不显示 revision
         sed -i "s/boardinfo\.release\.revision ? boardinfo\.release\.revision : ''/''/" \
            feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/10_system.js
-
         # luci-light 默认主题依赖：Bootstrap -> Argon
         if [ -f feeds/luci/collections/luci-light/Makefile ]; then
              sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' \
@@ -166,7 +154,6 @@ jobs:
              echo "[ERROR] 找不到 luci-light Makefile"
              exit 1
         fi
-
         make defconfig
 
     - name: SSH 远程配置固件
@@ -191,12 +178,10 @@ jobs:
       working-directory: ./openwrt
       run: |
         make download -j1 V=s
-
         if [ ! -s dl/erofs-utils-1.8.10.tar.gz ]; then
           echo "[ERROR] erofs-utils-1.8.10.tar.gz 下载失败"
           exit 1
-        fi
-        
+        fi        
         find dl -size -1024c -exec rm -f {} \;
     
     - name: 检查磁盘空间
