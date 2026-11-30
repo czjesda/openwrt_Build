@@ -116,6 +116,16 @@ jobs:
         make defconfig
         echo "========== OpenWrt 最终目标检查 =========="
         grep -E '^CONFIG_TARGET_x86=|^CONFIG_TARGET_x86_64=|^CONFIG_TARGET_x86_64_DEVICE_generic=' .config || true
+        echo "========== OpenWrt 关键配置 =========="
+        grep -E '^CONFIG_TARGET|^CONFIG_PACKAGE_luci-app-passwall|^CONFIG_PACKAGE_luci-theme-(argon|carbon)|^CONFIG_PACKAGE_(xray-core|haproxy)=' .config || true
+        echo "========== 关键软件包来源 =========="
+        find package feeds -maxdepth 4 \
+        \( -name 'luci-app-passwall' \
+        -o -name 'luci-theme-argon' \
+        -o -name 'luci-theme-carbon' \
+        -o -name 'xray-core' \
+        -o -name 'haproxy' \) \
+        -print || true
 
     - name: SSH远程连接（交互配置）
       if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ssh == 'true' }}
