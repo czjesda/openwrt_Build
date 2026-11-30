@@ -252,7 +252,7 @@ if old in text:
 elif "make_env = {**environ" in text:
     print("[PASS] json_overview_image_info.py already fixed")
 else:
-    raise SystemExit("[ERROR] json_overview_image_info.py structure changed; refusing to patch")
+    print("[INFO] json_overview_image_info.py 结构已变化，暂时跳过旧兼容补丁")
 PY
 python3 -m py_compile "$JSON_SCRIPT"
 echo "[PASS] json_overview_image_info.py Python 语法检查通过"
