@@ -133,8 +133,8 @@ jobs:
         cp -f feeds/smpackage/.github/diy/index_x86.htm package/emortal/autocore/files/generic/index.htm || true
         patch -p1 < feeds/smpackage/.github/diy/patches/001-dnsmasq-lxc-jail.patch
         cd ..
-        chmod +x ./ImmortalWrt_25.12-diy.sh
-        ./ImmortalWrt_25.12-diy.sh
+        chmod +x ./diy/ImmortalWrt_25.12-diy.sh
+        ./diy/ImmortalWrt_25.12-diy.sh
         cd openwrt
         make defconfig
         if [ "${{ github.event.inputs.ssh }}" != "true" ]; then
