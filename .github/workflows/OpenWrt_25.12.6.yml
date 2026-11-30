@@ -114,6 +114,8 @@ jobs:
         "$GITHUB_WORKSPACE/diy/OpenWrt_25.12-diy.sh"
         cd "$GITHUB_WORKSPACE/openwrt"
         make defconfig
+        echo "========== 代理组件清理结果 =========="
+        grep -E '^(CONFIG_PACKAGE_(dae|daed|clashoo|luci-app-daede|luci-app-clashoo|sing-box)=|# CONFIG_PACKAGE_(dae|daed|clashoo|luci-app-daede|luci-app-clashoo|sing-box) is not set)' .config || true
         echo "========== OpenWrt 最终目标检查 =========="
         grep -E '^CONFIG_TARGET_x86=|^CONFIG_TARGET_x86_64=|^CONFIG_TARGET_x86_64_DEVICE_generic=' .config || true
         echo "========== OpenWrt 关键配置 =========="
