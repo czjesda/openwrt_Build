@@ -20,12 +20,8 @@ on:
         default: 'false'
     
 env:
-  UPLOAD_BIN_DIR: false
   UPLOAD_FIRMWARE: true
   UPLOAD_RELEASE: true
-  SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-  REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
-  REMOTE_PORT: ${{ secrets.REMOTE_PORT }}
   TZ: Asia/Shanghai
     
 jobs:
@@ -41,7 +37,7 @@ jobs:
     
     steps:
     - name: 检出仓库代码
-      uses: actions/checkout@main
+      uses: actions/checkout@v4
 
     - name: 释放磁盘空间
       uses: coder-xiaomo/free-disk-space@main
@@ -79,8 +75,8 @@ jobs:
 
     - name: 克隆 OpenWrt 官方源码
       env: 
-        REPO_URL: https://github.com/immortalwrt/immortalwrt
-        REPO_BRANCH: openwrt-24.10
+        REPO_URL: https://github.com/openwrt/openwrt
+        REPO_BRANCH: v25.12.6
         TZ: Asia/Shanghai        
       run: |
         git clone --depth 1 $REPO_URL -b $REPO_BRANCH openwrt
@@ -91,10 +87,9 @@ jobs:
       env:
         DEBIAN_FRONTEND: noninteractive
       run: |
-        sudo mkdir -p -m 777 /mnt/openwrt/dl /mnt/openwrt/bin /mnt/openwrt/staging_dir
+        sudo mkdir -p -m 777 /mnt/openwrt/dl
+        sudo chown -R $USER:$USER /mnt/openwrt
         ln -sf /mnt/openwrt/dl openwrt/dl
-        ln -sf /mnt/openwrt/bin openwrt/bin
-        ln -sf /mnt/openwrt/staging_dir openwrt/staging_dir
 
     - name: 更新软件源
       working-directory: ./openwrt
@@ -103,25 +98,18 @@ jobs:
         
     - name: 生成编译配置 ${{matrix.target}}
       env:
-        CONFIG_FILE: '${{matrix.target}}.config'
+        CONFIG_FILE: 'configs/OpenWrt_25.12.6.config'
       run: |
-        [ -e $CONFIG_FILE ] && mv $CONFIG_FILE openwrt/.config
-        chmod +x ./customize.sh && ./customize.sh
+        if [ ! -f "$CONFIG_FILE" ]; then
+          echo "[ERROR] 找不到配置文件：$CONFIG_FILE"
+          exit 1
+        fi
+        cp "$CONFIG_FILE" openwrt/.config
         cd openwrt
-        #rm -rf feeds/packages/lang/golang
-        #git clone https://github.com/kenzok8/golang -b 1.26 feeds/packages/lang/golang
-        cp -f feeds/smpackage/.github/diy/default-settings package/emortal/default-settings/files/99-default-settings
-        rm -rf feeds/packages/net/{alist,adguardhome,brook,gost,mosdns,redsocks*,smartdns,trojan*,v2ray*,xray*}
-        rm -rf feeds/packages/luci/{luci-app-homeproxy,luci-app-openclash,luci-app-passwall}
-        #rm -rf feeds/smpackage/luci-theme-design && git clone -b js --single-branch https://github.com/kenzok78/luci-theme-design feeds/smpackage/luci-theme-design
-        sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' feeds/luci/collections/luci/Makefile
-        patch -p1 < "feeds/smpackage/.github/diy/patches/0004-luci-mod-status-firewall-disable-legacy-firewall-rul.patch"
-        cp -f feeds/smpackage/.github/diy/banner package/base-files/files/etc/banner
-        sed -i "s/%D %V, %C/openwrt $(date +'%m.%d') by kenzo/g" package/base-files/files/etc/banner
-        #cp -Rf feeds/smpackage/.github/diy/.packages/files/* files
-        ./scripts/feeds update -a && ./scripts/feeds install -a
-        cp -f feeds/smpackage/.github/diy/10_system.js feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/10_system.js || true
-        cp -f feeds/smpackage/.github/diy/${{matrix.target}}.config .config && make defconfig
+        ./scripts/feeds install -a
+        echo "========== 重新加载编译配置 =========="
+        cp "../$CONFIG_FILE" .config
+        make defconfig
         
     - name: 下载编译依赖包
       working-directory: ./openwrt
