@@ -7,7 +7,7 @@ set -e
 
 echo "========== 开始执行 OpenWrt 25.12.6 自定义配置 =========="
 
-ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OPENWRT_DIR="$ROOT_DIR/openwrt"
 
 CONFIG_GENERATE="$OPENWRT_DIR/package/base-files/files/bin/config_generate"
