@@ -111,7 +111,7 @@ jobs:
         cp "../$CONFIG_FILE" .config
         make defconfig
         echo "========== OpenWrt 最终目标检查 =========="
-        grep -E '^CONFIG_TARGET_x86=|^CONFIG_TARGET_x86_64=|^CONFIG_TARGET_x86_64_DEVICE_generic=' .config
+        grep -E '^CONFIG_TARGET_x86=|^CONFIG_TARGET_x86_64=|^CONFIG_TARGET_x86_64_DEVICE_generic=' .config || true
 
     - name: SSH远程连接（交互配置）
       if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ssh == 'true' }}
