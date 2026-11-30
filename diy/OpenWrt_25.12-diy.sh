@@ -25,4 +25,29 @@ fi
 echo "[PASS] OpenWrt 25.12 源码目录正常"
 echo "[PASS] OpenWrt 25.12 编译配置正常"
 
+# 清理当前官方 OpenWrt 构建不需要的代理组件
+sed -i \
+    -e '/^CONFIG_PACKAGE_dae=y$/d' \
+    -e '/^CONFIG_PACKAGE_daed=y$/d' \
+    -e '/^CONFIG_PACKAGE_luci-app-daede=y$/d' \
+    -e '/^CONFIG_PACKAGE_luci-i18n-daede-zh-cn=y$/d' \
+    -e '/^CONFIG_PACKAGE_clashoo=y$/d' \
+    -e '/^CONFIG_PACKAGE_luci-app-clashoo=y$/d' \
+    -e '/^CONFIG_PACKAGE_luci-i18n-clashoo-zh-cn=y$/d' \
+    -e '/^CONFIG_PACKAGE_sing-box=y$/d' \
+    -e '/^CONFIG_SING_BOX_/d' \
+    "$BUILD_CONFIG"
+
+cat >> "$BUILD_CONFIG" <<'EOF'
+# CONFIG_PACKAGE_dae is not set
+# CONFIG_PACKAGE_daed is not set
+# CONFIG_PACKAGE_luci-app-daede is not set
+# CONFIG_PACKAGE_luci-i18n-daede-zh-cn is not set
+# CONFIG_PACKAGE_clashoo is not set
+# CONFIG_PACKAGE_luci-app-clashoo is not set
+# CONFIG_PACKAGE_luci-i18n-clashoo-zh-cn is not set
+# CONFIG_PACKAGE_sing-box is not set
+EOF
+
+echo "[PASS] 已禁用 dae、daed、Clashoo 和 sing-box"
 echo "========== OpenWrt 25.12 自定义配置完成 =========="
