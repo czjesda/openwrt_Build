@@ -1,11 +1,11 @@
 #!/bin/bash
 #=================================================
-# Official OpenWrt 25.12 DIY Custom Settings
+# Official OpenWrt 25.12。6 DIY Custom Settings
 #=================================================
 
 set -e
 
-echo "========== 开始执行 OpenWrt 25.12 自定义配置 =========="
+echo "========== 开始执行 OpenWrt 25.12.6 自定义配置 =========="
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 OPENWRT_DIR="$ROOT_DIR/openwrt"
