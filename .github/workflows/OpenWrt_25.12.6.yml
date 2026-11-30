@@ -110,8 +110,8 @@ jobs:
         echo "========== 重新加载编译配置 =========="
         cp "../$CONFIG_FILE" .config
         cd ..
-        chmod +x ./OpenWrt_25.12-diy.sh
-        ./OpenWrt_25.12-diy.sh
+        chmod +x /diy/OpenWrt_25.12-diy.sh
+        ./diy/OpenWrt_25.12-diy.sh
         cd openwrt
         make defconfig
         echo "========== OpenWrt 最终目标检查 =========="
