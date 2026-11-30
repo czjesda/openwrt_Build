@@ -6,10 +6,8 @@
 set -e
 
 echo "========== 开始执行自定义配置 =========="
-
-ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OPENWRT_DIR="$ROOT_DIR/openwrt"
-
 CONFIG="$OPENWRT_DIR/package/base-files/files/bin/config_generate"
 BUILD_CONFIG="$OPENWRT_DIR/.config"
 LUCI_CONFIG="$OPENWRT_DIR/feeds/luci/modules/luci-base/root/etc/config/luci"
