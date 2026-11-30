@@ -109,6 +109,10 @@ jobs:
         ./scripts/feeds install -a
         echo "========== 重新加载编译配置 =========="
         cp "../$CONFIG_FILE" .config
+        cd ..
+        chmod +x ./OpenWrt_25.12-diy.sh
+        ./OpenWrt_25.12-diy.sh
+        cd openwrt
         make defconfig
         echo "========== OpenWrt 最终目标检查 =========="
         grep -E '^CONFIG_TARGET_x86=|^CONFIG_TARGET_x86_64=|^CONFIG_TARGET_x86_64_DEVICE_generic=' .config || true
