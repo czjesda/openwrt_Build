@@ -93,7 +93,6 @@ jobs:
       working-directory: ./openwrt
       run: |
         ./scripts/feeds update -a
-
         echo "========== packages feed =========="
         git -C feeds/packages log -1 --oneline || true
         echo "========== luci feed =========="
