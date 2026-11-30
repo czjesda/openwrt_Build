@@ -6,7 +6,6 @@
 set -e
 
 echo "========== 开始执行 ImmortalWrt 25.12 自定义配置 =========="
-
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OPENWRT_DIR="$ROOT_DIR/openwrt"
 BUILD_CONFIG="$OPENWRT_DIR/.config"
