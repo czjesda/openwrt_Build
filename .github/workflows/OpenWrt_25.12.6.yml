@@ -129,18 +129,12 @@ jobs:
         -o -name 'haproxy' \) \
         -print || true
 
-    - name: SSH远程连接（交互配置）
+    - name: SSH远程调试（tmate）
       if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ssh == 'true' }}
-      uses: lexbritvin/ssh-session-action@v1
-      with:
-        ssh-jump-host: 'free.pinggy.io'
-        ssh-jump-port: '443'
-        ssh-jump-user: 'tcp'
-        ssh-jump-forward: '0'
-        ssh-jump-extra-flags: '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
-        ssh-server-authorized-keys: ${{ secrets.SSH_PUBLIC_KEYS }}
-        use-actor-ssh-keys: 'true'
-        wait-timeout: '10800'
+      timeout-minutes: 185
+      run: |
+        chmod +x "${GITHUB_WORKSPACE}/build/debug-ssh.sh"
+        bash "${GITHUB_WORKSPACE}/build/debug-ssh.sh"
         
     - name: 下载编译依赖包
       working-directory: ./openwrt
