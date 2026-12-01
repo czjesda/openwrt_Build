@@ -134,7 +134,7 @@ jobs:
       uses: lexbritvin/ssh-session-action@v1
       with:
         use-bore: 'true'
-        use-actor-ssh-keys: 'false'
+        use-actor-ssh-keys: 'true'
         ssh-server-authorized-keys: ${{ secrets.SSH_PUBLIC_KEYS }}
         wait-timeout: '10800'
         
