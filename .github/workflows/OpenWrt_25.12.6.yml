@@ -129,13 +129,85 @@ jobs:
         -o -name 'haproxy' \) \
         -print || true
 
-    - name: SSH远程调试（tmate）
+    - name: 连接 Tailscale
+      if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ssh == 'true' }}
+      uses: tailscale/github-action@v4
+      with:
+        authkey: ${{ secrets.TS_AUTHKEY }}
+        hostname: openwrt-debug-${{ github.run_id }}
+
+    - name: 配置 SSH Server
+      if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ssh == 'true' }}
+      run: |
+        set -e
+        sudo apt-get update -qq
+        sudo apt-get install -y openssh-server
+        mkdir -p "${HOME}/.ssh"
+        chmod 700 "${HOME}/.ssh"
+        printf '%s\n' '${{ secrets.SSH_PUBLIC_KEYS }}' > "${HOME}/.ssh/authorized_keys"
+        chmod 600 "${HOME}/.ssh/authorized_keys"
+        sudo mkdir -p /run/sshd
+        sudo mkdir -p /etc/ssh/sshd_config.d
+        sudo tee /etc/ssh/sshd_config.d/99-github-actions.conf >/dev/null <<'EOF'
+        Port 2222
+        PasswordAuthentication no
+        PubkeyAuthentication yes
+        PermitRootLogin no
+        EOF
+        sudo systemctl restart ssh
+        echo "========== SSH 服务检查 =========="
+        sudo systemctl --no-pager --full status ssh || true
+        sudo ss -lntp | grep ':2222' || {
+          echo "[ERROR] SSH 没有监听 2222 端口"
+          exit 1
+        }
+        echo ""
+        echo "========== Tailscale 状态 =========="
+        tailscale status
+        TS_IP="$(tailscale ip -4 | head -n 1)"
+        if [ -z "${TS_IP}" ]; then
+          echo "[ERROR] 无法取得 Tailscale IPv4 地址"
+          exit 1
+        fi
+        echo ""
+        echo "========== SSH 连接信息 =========="
+        echo "Tailscale IP: ${TS_IP}"
+        echo "SSH 命令: ssh runner@${TS_IP} -p 2222"
+        echo "工作目录: ${GITHUB_WORKSPACE}"
+
+    - name: 等待 SSH 调试完成
       if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ssh == 'true' }}
       timeout-minutes: 185
       run: |
-        chmod +x "${GITHUB_WORKSPACE}/build/debug-ssh.sh"
-        bash "${GITHUB_WORKSPACE}/build/debug-ssh.sh"
-        
+        set -e
+        END_FILE="${GITHUB_WORKSPACE}/end-session"
+        rm -f "${END_FILE}"
+        echo "========== SSH 调试模式 =========="
+        echo "最长等待：180 分钟"
+        echo "结束调试：touch ${END_FILE}"
+        echo "Tailscale IP：$(tailscale ip -4 | head -n 1)"
+        echo ""
+        for i in $(seq 1 360); do
+          if [ -f "${END_FILE}" ]; then
+            echo "[PASS] 检测到 end-session，继续执行 Workflow。"
+            exit 0
+          fi
+          if ! tailscale status >/dev/null 2>&1; then
+            echo "[ERROR] Tailscale 已断开"
+            exit 1
+          fi
+          if ! sudo ss -lnt | grep -q ':2222'; then
+            echo "[ERROR] SSH 端口 2222 已停止监听"
+            exit 1
+          fi
+          if (( i % 10 == 0 )); then
+            echo "[INFO] SSH 调试仍在运行：$(date)"
+            echo "[INFO] Tailscale IP：$(tailscale ip -4 | head -n 1)"
+          fi
+          sleep 30
+        done
+        echo "[INFO] SSH 调试达到 180 分钟上限，继续 Workflow。"
+       
     - name: 下载编译依赖包
       working-directory: ./openwrt
       run: |
