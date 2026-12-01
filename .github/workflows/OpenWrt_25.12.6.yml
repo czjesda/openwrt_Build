@@ -191,8 +191,8 @@ jobs:
             echo "[ERROR] Tailscale 已断开"
             exit 1
           fi
-          if ! sudo ss -lnt | grep -q ':2222'; then
-            echo "[ERROR] SSH 端口 2222 已停止监听"
+          if ! sudo ss -lnt | grep -qE 'LISTEN.+:22([[:space:]]|$)'; then
+            echo "[ERROR] SSH 端口 22 已停止监听"
             exit 1
           fi
           if (( i % 10 == 0 )); then
