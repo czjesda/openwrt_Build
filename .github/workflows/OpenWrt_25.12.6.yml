@@ -133,9 +133,12 @@ jobs:
       if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ssh == 'true' }}
       uses: lexbritvin/ssh-session-action@v1
       with:
-        use-bore: 'true'
-        use-actor-ssh-keys: 'true'
+        ssh-jump-host: 'free.pinggy.io'
+        ssh-jump-port: '443'
+        ssh-jump-user: 'tcp'
+        ssh-jump-forward: '0'
         ssh-server-authorized-keys: ${{ secrets.SSH_PUBLIC_KEYS }}
+        use-actor-ssh-keys: 'true'
         wait-timeout: '10800'
         
     - name: 下载编译依赖包
