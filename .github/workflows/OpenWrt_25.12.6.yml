@@ -147,18 +147,13 @@ jobs:
         printf '%s\n' '${{ secrets.SSH_PUBLIC_KEYS }}' > "${HOME}/.ssh/authorized_keys"
         chmod 600 "${HOME}/.ssh/authorized_keys"
         sudo mkdir -p /run/sshd
-        sudo mkdir -p /etc/ssh/sshd_config.d
-        sudo tee /etc/ssh/sshd_config.d/99-github-actions.conf >/dev/null <<'EOF'
-        Port 2222
-        PasswordAuthentication no
-        PubkeyAuthentication yes
-        PermitRootLogin no
-        EOF
+        echo 'PasswordAuthentication no' | sudo tee -a /etc/ssh/sshd_config
+        echo 'PubkeyAuthentication yes' | sudo tee -a /etc/ssh/sshd_config
         sudo systemctl restart ssh
         echo "========== SSH 服务检查 =========="
         sudo systemctl --no-pager --full status ssh || true
-        sudo ss -lntp | grep ':2222' || {
-          echo "[ERROR] SSH 没有监听 2222 端口"
+        sudo ss -lntp | grep ':22 ' || {
+          echo "[ERROR] SSH 没有监听 22 端口"
           exit 1
         }
         echo ""
@@ -172,7 +167,7 @@ jobs:
         echo ""
         echo "========== SSH 连接信息 =========="
         echo "Tailscale IP: ${TS_IP}"
-        echo "SSH 命令: ssh runner@${TS_IP} -p 2222"
+        echo "SSH 命令: ssh runner@${TS_IP}"
         echo "工作目录: ${GITHUB_WORKSPACE}"
 
     - name: 等待 SSH 调试完成
