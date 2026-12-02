@@ -276,10 +276,10 @@ jobs:
       run: |
         mkdir -p firmware
         find openwrt/bin/targets -maxdepth 3 -type f \
-          \( -name '*combined*' -o -name '*sysupgrade*' \) \
+          -name '*combined-efi.img.gz' \
           -exec cp -f {} firmware/ \;
         if ! find firmware -maxdepth 1 -type f \
-          \( -name '*combined*' -o -name '*sysupgrade*' \) | grep -q .; then
+          -name '*combined-efi.img.gz' | grep -q .; then
           echo "[ERROR] 未找到可发布的 OpenWrt 固件文件"
           echo "========== bin/targets 实际文件 =========="
           find openwrt/bin/targets -maxdepth 3 -type f -print
@@ -292,7 +292,7 @@ jobs:
         echo "v${{ env.date2 }}" > version.txt
         rename -v "s/^openwrt/${{ env.VERSION }}-openwrt/" * || true
         rename -v "s/friendlyarm_//" *.gz 2>/dev/null || true
-        md5sum *combined* *sysupgrade* 2>/dev/null >> version.txt || true
+        md5sum *combined-efi.img.gz 2>/dev/null >> version.txt || true
         echo "${{ matrix.target }}" >> version.txt
         rm -f sha256sums
         echo "FIRMWARE=$PWD" >> "$GITHUB_ENV"
