@@ -80,6 +80,8 @@ jobs:
         echo "========== LEDE source =========="
         git log -1 --oneline
         sed -i '$a src-git smpackage https://github.com/kenzok8/small-package' feeds.conf.default
+        echo "REPO_URL=${REPO_URL}" >> "$GITHUB_ENV"
+        echo "REPO_BRANCH=${REPO_BRANCH}" >> "$GITHUB_ENV"
 
     - name: 配置编译磁盘空间
       env:
@@ -243,6 +245,40 @@ jobs:
         key: openwrt-dl-v1-${{ runner.os }}-${{ matrix.target }}-${{ hashFiles('configs/Lean.config') }}
         restore-keys: |
           openwrt-dl-v1-${{ runner.os }}-${{ matrix.target }}-                  
+
+    - name: 记录编译信息
+      working-directory: ./openwrt
+      run: |
+        echo "START_SECONDS=$(date +%s)" >> "$GITHUB_ENV"
+        echo "RELEASE_TIME=$(date '+%Y年%m月%d日-%H点%M分')" >> "$GITHUB_ENV"
+        echo "RELEASE_TAG=$(date '+%Y%m%d-%H%M')" >> "$GITHUB_ENV"
+        KERNEL_PATCHVER="$(sed -n 's/^KERNEL_PATCHVER:=//p' target/linux/x86/Makefile | head -n1)"
+        KERNEL_VERSION="$(sed -n "s/^LINUX_VERSION-${KERNEL_PATCHVER}[[:space:]]*=[[:space:]]*//p" include/kernel-version.mk | head -n1)"
+        if [ -z "${KERNEL_VERSION}" ]; then
+          KERNEL_VERSION="${KERNEL_PATCHVER}"
+        fi
+        if [ -z "${KERNEL_VERSION}" ]; then
+          KERNEL_VERSION="未知"
+        fi
+        echo "KERNEL_VERSION=${KERNEL_VERSION}" >> "$GITHUB_ENV"
+        echo "完整内核版本：${KERNEL_VERSION}"
+        grep -E '^CONFIG_PACKAGE_(luci-app-|luci-theme-).*=y$' .config \
+          | grep -v '_INCLUDE_' \
+          | grep -v '_Transparent_Proxy' \
+          | grep -v '^CONFIG_PACKAGE_luci-app-daede_daed=y$' \
+          | sed 's/^CONFIG_PACKAGE_//' \
+          | sed 's/=y$//' \
+          | sort -u \
+          | awk '{print NR "、" $0}' \
+          > /tmp/lean-plugins.txt
+        echo "PACKAGED_PLUGINS<<EOF" >> "$GITHUB_ENV"
+        cat /tmp/lean-plugins.txt >> "$GITHUB_ENV"
+        echo "EOF" >> "$GITHUB_ENV"
+        echo "========== 编译信息 =========="
+        echo "编译时间：${RELEASE_TIME}"
+        echo "内核版本：${KERNEL_VERSION}"
+        echo "包含插件："
+        cat /tmp/lean-plugins.txt
         
     - name: 下载编译依赖包
       working-directory: ./openwrt
@@ -260,6 +296,19 @@ jobs:
         du -sh openwrt/dl 2>/dev/null || true
         du -sh openwrt/build_dir 2>/dev/null || true
         du -sh openwrt/staging_dir 2>/dev/null || true
+
+    - name: 计算编译用时
+      if: success() && !cancelled()
+      run: |
+        END_SECONDS=$(date +%s)
+        TOTAL_SECONDS=$((END_SECONDS - START_SECONDS))
+        HOURS=$((TOTAL_SECONDS / 3600))
+        MINUTES=$(((TOTAL_SECONDS % 3600) / 60))
+        SECONDS=$((TOTAL_SECONDS % 60))
+        BUILD_TIME="${HOURS}时${MINUTES}分${SECONDS}秒"
+        echo "BUILD_TIME=${BUILD_TIME}" >> "$GITHUB_ENV"
+        echo "========== 编译完成 =========="
+        echo "编译用时：${BUILD_TIME}"
 
     - name: 编译 OpenWrt 固件
       working-directory: ./openwrt
@@ -305,11 +354,23 @@ jobs:
       id: tag
       if: success() && !cancelled()
       run: |
-        echo "OpenWrt Lean 固件" > release.txt
-        echo "" >> release.txt
-        echo "编译时间：${{ env.date }}" >> release.txt
-        echo "编译目标：${{ matrix.target }}" >> release.txt
-        echo "status=success" >> $GITHUB_OUTPUT
+        {
+          echo "★ 源码：${REPO_URL}"
+          echo "★ 分支：${REPO_BRANCH}"
+          echo ""
+          echo "🖥 内核版本：${KERNEL_VERSION}"
+          echo ""
+          echo "📅 编译时间：${RELEASE_TIME}"
+          echo ""
+          echo "⏱ 编译用时：${BUILD_TIME}"
+          echo ""
+          echo "📦 包含插件列表："
+          printf '%s\n' "${PACKAGED_PLUGINS}"
+        } > release.txt
+
+        echo "========== Release 信息 =========="
+        cat release.txt
+        echo "status=success" >> "$GITHUB_OUTPUT"
 
     - name: 上传固件到 GitHub Release
       uses: softprops/action-gh-release@v2
@@ -318,8 +379,8 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
         files: "${{ env.FIRMWARE }}/*"
-        name: ${{ env.date2 }} ${{matrix.target}}
-        tag_name: ${{ env.date }}_${{matrix.target}}
+        name: ${{ env.RELEASE_TIME }} Lean_x86_64
+        tag_name: Lean-${{ env.RELEASE_TAG }}-x86_64
         body_path: release.txt
 
     - name: 清理 Lean 旧的Actions运行记录
