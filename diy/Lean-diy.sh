@@ -28,9 +28,9 @@ echo "[PASS] 默认主机名设置为 Dragon"
 # 3. 修改 LuCI 默认主题路径
 if [ -f "$LUCI_CONFIG" ]; then
     sed -i \
-        's#/luci-static/bootstrap#/luci-static/argon#g' \
+        's#/luci-static/bootstrap#/luci-static/carbon#g' \
         "$LUCI_CONFIG"
-    echo "[PASS] LuCI 默认主题路径设置为 Argon"
+    echo "[PASS] LuCI 默认主题路径设置为 Carbon"
 else
     echo "[WARNING] 找不到 LuCI 配置文件"
 fi
@@ -90,33 +90,10 @@ if [ -f "$BUILD_CONFIG" ]; then
 
     # 写入最终需要的配置
     cat >> "$BUILD_CONFIG" <<'EOF'
-
-# LuCI 主题：保留 Argon 和 Carbon，默认使用 Argon
-CONFIG_PACKAGE_luci-theme-argon=y
 CONFIG_PACKAGE_luci-theme-carbon=y
-# CONFIG_PACKAGE_luci-theme-bootstrap is not set
-# CONFIG_PACKAGE_luci-theme-design is not set
-# CONFIG_DEFAULT_luci-theme-design is not set
-
-# 删除不用的 LuCI 应用
-# CONFIG_PACKAGE_luci-app-ddns is not set
-# CONFIG_PACKAGE_luci-app-nlbwmon is not set
-# CONFIG_PACKAGE_luci-app-vlmcsd is not set
-# CONFIG_PACKAGE_luci-app-vsftpd is not set
-# CONFIG_PACKAGE_luci-app-upnp is not set
-
-# 删除对应底层软件包
-# CONFIG_PACKAGE_vsftpd is not set
-# CONFIG_PACKAGE_vlmcsd is not set
-# CONFIG_PACKAGE_nlbwmon is not set
-# CONFIG_PACKAGE_ddns-scripts is not set
-# CONFIG_PACKAGE_ddns-scripts-services is not set
-# CONFIG_PACKAGE_ddns-scripts_aliyun is not set
-# CONFIG_PACKAGE_ddns-scripts_dnspod is not set
-# CONFIG_PACKAGE_miniupnpd-nftables is not set
 EOF
 
-    echo "[PASS] 已设置 Argon，并关闭 DDNS/NLBWMon/VLMCSd/VSFTPD"
+    echo "[PASS] 已设置 Carbon，并关闭 DDNS/NLBWMon/VLMCSd/VSFTPD"
 fi
 
 # 5. 检查默认密码模板
@@ -271,8 +248,8 @@ echo "[LuCI 主题路径]"
 grep -n 'mediaurlbase' "$LUCI_CONFIG" || true
 
 echo ""
-echo "[Argon 配置]"
-grep -nE 'CONFIG_PACKAGE_luci-theme-(argon|bootstrap|design)|CONFIG_DEFAULT_luci-theme-design' \
+echo "[Carbon 配置]"
+grep -nE 'CONFIG_PACKAGE_luci-theme-(argon|bootstrap|carbon|design)|CONFIG_DEFAULT_luci-theme-design' \
     "$BUILD_CONFIG" || true
 
 echo ""
