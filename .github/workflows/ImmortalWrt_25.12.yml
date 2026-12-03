@@ -273,11 +273,16 @@ jobs:
         echo "RELEASE_TIME=$(date '+%Y年%m月%d日-%H点%M分')" >> "$GITHUB_ENV"
         echo "RELEASE_TAG=$(date '+%Y%m%d-%H%M')" >> "$GITHUB_ENV"
 
-        KERNEL_VERSION="$(sed -n 's/^KERNEL_PATCHVER:=//p' target/linux/x86/Makefile | head -n1)"
+        KERNEL_PATCHVER="$(sed -n 's/^KERNEL_PATCHVER:=//p' target/linux/x86/Makefile | head -n1)"
+        KERNEL_VERSION="$(sed -n "s/^LINUX_VERSION-${KERNEL_PATCHVER}[[:space:]]*=[[:space:]]*//p" include/kernel-version.mk | head -n1)"
+        if [ -z "${KERNEL_VERSION}" ]; then
+          KERNEL_VERSION="${KERNEL_PATCHVER}"
+        fi
         if [ -z "${KERNEL_VERSION}" ]; then
           KERNEL_VERSION="未知"
         fi
         echo "KERNEL_VERSION=${KERNEL_VERSION}" >> "$GITHUB_ENV"
+        echo "完整内核版本：${KERNEL_VERSION}"
 
         grep -E '^CONFIG_PACKAGE_(luci-app-|luci-theme-).*=y$' .config \
           | grep -v '_INCLUDE_' \
