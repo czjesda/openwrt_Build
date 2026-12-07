@@ -8,6 +8,53 @@ set -e
 echo "========== 开始执行自定义配置 =========="
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OPENWRT_DIR="$ROOT_DIR/openwrt"
+#=================================================
+# 精简 Lean 默认软件包
+# 保留基础网络功能，移除不需要的默认 LuCI 插件
+#=================================================
+TARGET_MK="$OPENWRT_DIR/include/target.mk"
+if [ ! -f "$TARGET_MK" ]; then
+    echo "[ERROR] 找不到 include/target.mk"
+    exit 1
+fi
+python3 - "$TARGET_MK" <<'PYDEFAULT'
+from pathlib import Path
+import re
+import sys
+p = Path(sys.argv[1])
+text = p.read_text()
+start = text.find("DEFAULT_PACKAGES.router:=")
+end = text.find("\nifneq ($(DUMP),)", start)
+if start < 0 or end < 0:
+    raise SystemExit("[ERROR] 找不到 DEFAULT_PACKAGES.router 配置区")
+block = text[start:end]
+if "dnsmasq-full" not in block or "firewall4" not in block:
+    raise SystemExit("[ERROR] 基础网络软件包检查失败")
+remove = {
+    "luci",
+    "luci-theme-design",
+    "luci-app-ddns",
+    "luci-app-upnp",
+    "luci-app-autoreboot",
+    "luci-app-arpbind",
+    "luci-app-filetransfer",
+    "luci-app-vsftpd",
+    "luci-app-ssr-plus",
+    "luci-app-vlmcsd",
+    "luci-app-accesscontrol",
+    "luci-app-nlbwmon",
+    "luci-app-turboacc",
+    "luci-app-wol",
+    "ddns-scripts_aliyun",
+    "ddns-scripts_dnspod",
+}
+for pkg in sorted(remove, key=len, reverse=True):
+    pattern = r"(?<![\w.-])" + re.escape(pkg) + r"(?![\w.-])"
+    block = re.sub(pattern, "", block)
+text = text[:start] + block + text[end:]
+p.write_text(text)
+print("[PASS] Lean 默认软件包已精简")
+PYDEFAULT
 CONFIG="$OPENWRT_DIR/package/base-files/files/bin/config_generate"
 BUILD_CONFIG="$OPENWRT_DIR/.config"
 LUCI_CONFIG="$OPENWRT_DIR/feeds/luci/modules/luci-base/root/etc/config/luci"
@@ -22,8 +69,8 @@ else
 fi
 
 # 2. 修改默认主机名
-sed -i "s/hostname='LEDE'/hostname='Dragon'/g" "$CONFIG"
-echo "[PASS] 默认主机名设置为 Dragon"
+sed -i "s/hostname='LEDE'/hostname='Xiaowalu'/g" "$CONFIG"
+echo "[PASS] 默认主机名设置为 Xiaowalu"
 
 # 3. 修改 LuCI 默认主题路径
 if [ -f "$LUCI_CONFIG" ]; then
