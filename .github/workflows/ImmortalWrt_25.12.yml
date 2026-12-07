@@ -37,6 +37,9 @@ jobs:
         target: [ImmortalWrt_25.12]
 
     steps:
+    - name: 记录构建开始时间
+      run: echo "START_SECONDS=$(date +%s)" >> "$GITHUB_ENV"
+      
     - name: 检出仓库代码
       uses: actions/checkout@v4
 
@@ -269,18 +272,16 @@ jobs:
     - name: 记录编译信息
       working-directory: ./openwrt
       run: |
-        echo "START_SECONDS=$(date +%s)" >> "$GITHUB_ENV"
         echo "RELEASE_TIME=$(date '+%Y年%m月%d日-%H点%M分')" >> "$GITHUB_ENV"
         echo "RELEASE_TAG=$(date '+%Y%m%d-%H%M')" >> "$GITHUB_ENV"
 
-        KERNEL_PATCHVER="$(sed -n 's/^KERNEL_PATCHVER:=//p' target/linux/x86/Makefile | head -n1)"
-        KERNEL_VERSION="$(sed -n "s/^LINUX_VERSION-${KERNEL_PATCHVER}[[:space:]]*=[[:space:]]*//p" include/kernel-version.mk | head -n1)"
-        if [ -z "${KERNEL_VERSION}" ]; then
-          KERNEL_VERSION="${KERNEL_PATCHVER}"
+        KERNEL_PATCHVER="$(awk -F ':=' '/^KERNEL_PATCHVER[[:space:]]*:=/ {gsub(/[[:space:]]/, "", $2); print $2; exit}' target/linux/x86/Makefile)"
+        KERNEL_SUFFIX="$(awk -F '=' -v ver="$KERNEL_PATCHVER" '$1 ~ "^LINUX_VERSION-" ver "[[:space:]]*$" {gsub(/[[:space:]]/, "", $2); print $2; exit}' "target/linux/generic/kernel-${KERNEL_PATCHVER}")"
+        if [ -z "${KERNEL_PATCHVER}" ] || [ -z "${KERNEL_SUFFIX}" ]; then
+            echo "[ERROR] 无法读取完整内核版本"
+            exit 1
         fi
-        if [ -z "${KERNEL_VERSION}" ]; then
-          KERNEL_VERSION="未知"
-        fi
+        KERNEL_VERSION="${KERNEL_PATCHVER}${KERNEL_SUFFIX}"
         echo "KERNEL_VERSION=${KERNEL_VERSION}" >> "$GITHUB_ENV"
         echo "完整内核版本：${KERNEL_VERSION}"
 
