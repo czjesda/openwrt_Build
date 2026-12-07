@@ -36,7 +36,10 @@ jobs:
       matrix:
         target: [Lean]
     
-    steps:
+ steps:
+    - name: 记录构建开始时间
+      run: echo "START_SECONDS=$(date +%s)" >> "$GITHUB_ENV"
+
     - name: 检出仓库代码
       uses: actions/checkout@v4
 
@@ -249,7 +252,6 @@ jobs:
     - name: 记录编译信息
       working-directory: ./openwrt
       run: |
-        echo "START_SECONDS=$(date +%s)" >> "$GITHUB_ENV"
         echo "RELEASE_TIME=$(date '+%Y年%m月%d日-%H点%M分')" >> "$GITHUB_ENV"
         echo "RELEASE_TAG=$(date '+%Y%m%d-%H%M')" >> "$GITHUB_ENV"
         KERNEL_PATCHVER="$(awk -F ':=' '/^KERNEL_PATCHVER[[:space:]]*:=/ {gsub(/[[:space:]]/, "", $2); print $2; exit}' target/linux/x86/Makefile)"
