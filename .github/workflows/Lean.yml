@@ -148,11 +148,11 @@ jobs:
         # LuCI 状态页固件版本不显示 revision
         sed -i "s/boardinfo\.release\.revision ? boardinfo\.release\.revision : ''/''/" \
            feeds/luci/modules/luci-mod-status/htdocs/luci-static/resources/view/status/include/10_system.js
-        # luci-light 默认主题依赖：Bootstrap -> Argon
+        # luci-light 默认主题依赖：Bootstrap -> Carbon
         if [ -f feeds/luci/collections/luci-light/Makefile ]; then
-             sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' \
+             sed -i 's/luci-theme-bootstrap/luci-theme-carbon/g' \
                 feeds/luci/collections/luci-light/Makefile
-             echo "[PASS] luci-light 默认主题依赖设置为 Argon"
+             echo "[PASS] luci-light 默认主题依赖设置为 Carbon"
         else
              echo "[ERROR] 找不到 luci-light Makefile"
              exit 1
