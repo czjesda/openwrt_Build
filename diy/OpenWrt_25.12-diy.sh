@@ -22,20 +22,20 @@ fi
 echo "[PASS] OpenWrt 源码目录正常"
 echo "[PASS] OpenWrt 编译配置正常"
 #=================================================
-# 设置 Argon 为 LuCI 默认主题
+# 设置 Carbon 为 LuCI 默认主题
 #=================================================
 LUCI_DEFAULTS_DIR="$OPENWRT_DIR/package/base-files/files/etc/uci-defaults"
 mkdir -p "$LUCI_DEFAULTS_DIR"
 cat > "$LUCI_DEFAULTS_DIR/99-xiaowalu-theme" <<'THEME_EOF'
 #!/bin/sh
 uci -q batch <<'EOF_UCI'
-set luci.main.mediaurlbase='/luci-static/argon'
+set luci.main.mediaurlbase='/luci-static/carbon'
 commit luci
 EOF_UCI
 exit 0
 THEME_EOF
 chmod +x "$LUCI_DEFAULTS_DIR/99-xiaowalu-theme"
-echo "[PASS] LuCI 默认主题已设置为 Argon"
+echo "[PASS] LuCI 默认主题已设置为 carbon"
 #=================================================
 # 设置默认 LAN IP 和 Hostname
 #=================================================
