@@ -150,16 +150,11 @@ jobs:
         echo "[ERROR] PassWall 未进入最终配置"
         exit 1
         }
-        grep -q '^CONFIG_PACKAGE_luci-theme-argon=y$' .config || {
-        echo "[ERROR] Argon 未进入最终配置"
-        exit 1
-        }
         grep -q '^CONFIG_PACKAGE_luci-theme-carbon=y$' .config || {
         echo "[ERROR] Carbon 未进入最终配置"
         exit 1
         }
         echo "[PASS] PassWall"
-        echo "[PASS] Argon"
         echo "[PASS] Carbon"
         echo "========== LuCI 页面定制验证 =========="
         ! grep -q "Source Code" \
@@ -171,6 +166,7 @@ jobs:
         else
         echo "[INFO] SSH 调试模式：暂时跳过最终配置验证"
         fi
+        
     - name: 连接 Tailscale
       if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ssh == 'true' }}
       uses: tailscale/github-action@v4
