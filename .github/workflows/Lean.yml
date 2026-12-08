@@ -358,13 +358,11 @@ jobs:
         {
           echo "★ 源码：${REPO_URL}"
           echo "★ 分支：${REPO_BRANCH}"
-          echo ""
           echo "🖥 内核版本：${KERNEL_VERSION}"
-          echo ""
-          echo "📅 编译时间：${RELEASE_TIME}"
-          echo ""
+          echo "🌐 管理地址：http://192.168.2.2"
+          echo "👤 用户名：root"
+          echo "🔑 密码：空（无密码）"
           echo "⏱ 编译用时：${BUILD_TIME}"
-          echo ""
           echo "📦 包含插件列表："
           printf '%s\n' "${PACKAGED_PLUGINS}"
         } > release.txt
